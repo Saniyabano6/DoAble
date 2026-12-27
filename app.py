@@ -1,33 +1,37 @@
-import os, sqlite3, hashlib, hmac, secrets, time, math
+import os, hashlib, hmac, secrets, time, math
+import psycopg
+from psycopg.rows import dict_row
 from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-DB = os.getenv("DB_PATH", "nearby.db")
 SECRET = (os.getenv("SECRET_KEY") or secrets.token_hex(32)).encode()
 app = FastAPI(title="Nearby")
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS cities(id INTEGER PRIMARY KEY,name TEXT UNIQUE,lat REAL,lng REAL);
-CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY,name TEXT UNIQUE);
-CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT UNIQUE,pw TEXT,
+CREATE TABLE IF NOT EXISTS cities(id SERIAL PRIMARY KEY,name TEXT UNIQUE,lat DOUBLE PRECISION,lng DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS categories(id SERIAL PRIMARY KEY,name TEXT UNIQUE);
+CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY,name TEXT,email TEXT UNIQUE,pw TEXT,
  role TEXT CHECK(role IN('customer','provider','admin')),suspended INT DEFAULT 0);
 CREATE TABLE IF NOT EXISTS providers(user_id INTEGER PRIMARY KEY REFERENCES users,city_id INT REFERENCES cities,
- category_id INT REFERENCES categories,bio TEXT,rate INT,lat REAL,lng REAL,radius REAL,verified INT DEFAULT 0);
-CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY,customer_id INT REFERENCES users,city_id INT REFERENCES cities,
- category_id INT REFERENCES categories,title TEXT,details TEXT,budget INT CHECK(budget>0),lat REAL,lng REAL,
+ category_id INT REFERENCES categories,bio TEXT,rate INT,lat DOUBLE PRECISION,lng DOUBLE PRECISION,radius DOUBLE PRECISION,verified INT DEFAULT 0);
+CREATE TABLE IF NOT EXISTS tasks(id SERIAL PRIMARY KEY,customer_id INT REFERENCES users,city_id INT REFERENCES cities,
+ category_id INT REFERENCES categories,title TEXT,details TEXT,budget INT CHECK(budget>0),lat DOUBLE PRECISION,lng DOUBLE PRECISION,
  status TEXT DEFAULT 'open',provider_id INT REFERENCES users);
-CREATE TABLE IF NOT EXISTS offers(id INTEGER PRIMARY KEY,task_id INT REFERENCES tasks,provider_id INT REFERENCES users,
+CREATE TABLE IF NOT EXISTS offers(id SERIAL PRIMARY KEY,task_id INT REFERENCES tasks,provider_id INT REFERENCES users,
  price INT CHECK(price>0),note TEXT,UNIQUE(task_id,provider_id));
 """
 
+class Conn(psycopg.Connection):
+    def execute(self, q, params=None, **kw):
+        return super().execute(q.replace("?", "%s"), params, **kw)
+
+def connect():
+    return Conn.connect(os.environ["DATABASE_URL"], row_factory=dict_row, autocommit=True)
+
 def db():
-    c = sqlite3.connect(DB, check_same_thread=False)
-    c.row_factory = sqlite3.Row
-    c.execute("PRAGMA foreign_keys=ON")
-    try:
-        with c: yield c
-    finally: c.close()
+    with connect() as c:
+        yield c
 
 def hash_pw(p, salt=None):
     salt = salt or secrets.token_hex(16)
@@ -61,15 +65,20 @@ def km(a, b, c, d):
 
 @app.on_event("startup")
 def init():
-    with sqlite3.connect(DB) as c:
-        c.executescript(SCHEMA)
-        c.executemany("INSERT OR IGNORE INTO cities(name,lat,lng) VALUES(?,?,?)",
-            [("Kanpur",26.4499,80.3319),("Lucknow",26.8467,80.9462)])
-        c.executemany("INSERT OR IGNORE INTO categories(name) VALUES(?)",
-            [(n,) for n in ("Education","Personal & urgent","Shopping & delivery","Professional","Household","Other")])
+    with connect() as c:
+        c.execute("CREATE EXTENSION IF NOT EXISTS postgis")
+        for q in SCHEMA.split(";"):
+            if q.strip(): c.execute(q)
+        # Block Supabase's public Data API; this server connects as table owner.
+        for t in ("cities","categories","users","providers","tasks","offers"):
+            c.execute(f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY")
+        for city in (("Kanpur",26.4499,80.3319),("Lucknow",26.8467,80.9462)):
+            c.execute("INSERT INTO cities(name,lat,lng) VALUES(?,?,?) ON CONFLICT DO NOTHING", city)
+        for n in ("Education","Personal & urgent","Shopping & delivery","Professional","Household","Other"):
+            c.execute("INSERT INTO categories(name) VALUES(?) ON CONFLICT DO NOTHING", (n,))
         email, pw = os.getenv("ADMIN_EMAIL"), os.getenv("ADMIN_PASSWORD")
         if email and pw:
-            c.execute("INSERT OR IGNORE INTO users(name,email,pw,role) VALUES('Admin',?,?,'admin')", (email.lower(), hash_pw(pw)))
+            c.execute("INSERT INTO users(name,email,pw,role) VALUES('Admin',?,?,'admin') ON CONFLICT DO NOTHING", (email.lower(), hash_pw(pw)))
 
 class Signup(BaseModel):
     name: str = Field(min_length=2, max_length=60)
@@ -106,9 +115,9 @@ def meta(c=Depends(db)):
 @app.post("/api/signup")
 def signup(s: Signup, c=Depends(db)):
     try:
-        uid = c.execute("INSERT INTO users(name,email,pw,role) VALUES(?,?,?,?)",
-            (s.name, s.email.lower(), hash_pw(s.password), s.role)).lastrowid
-    except sqlite3.IntegrityError: raise HTTPException(409, "Email already registered")
+        uid = c.execute("INSERT INTO users(name,email,pw,role) VALUES(?,?,?,?) RETURNING id",
+            (s.name, s.email.lower(), hash_pw(s.password), s.role)).fetchone()["id"]
+    except psycopg.errors.UniqueViolation: raise HTTPException(409, "Email already registered")
     return {"token": token(uid), "role": s.role}
 
 attempts = {}
@@ -133,17 +142,17 @@ def profile(p: Profile, u=Depends(role("provider")), c=Depends(db)):
 
 @app.get("/api/providers")
 def search(city_id: int, lat: float, lng: float, radius: float = 10, category_id: int | None = None, c=Depends(db)):
-    rows = c.execute("""SELECT p.*,u.name FROM providers p JOIN users u ON u.id=user_id
-      WHERE u.suspended=0 AND city_id=?""", (city_id,))
-    out = [{"name": r["name"], "bio": r["bio"], "rate": r["rate"], "verified": bool(r["verified"]),
-            "km": round(km(lat, lng, r["lat"], r["lng"]), 1)}
-           for r in rows if category_id in (None, r["category_id"])]
-    return sorted([o for o in out if o["km"] <= radius], key=lambda o: o["km"])
+    rows = c.execute("""SELECT u.name,p.bio,p.rate,p.verified,p.category_id,
+      ST_Distance(ST_MakePoint(p.lng,p.lat)::geography, ST_MakePoint(?,?)::geography)/1000 AS km
+      FROM providers p JOIN users u ON u.id=p.user_id
+      WHERE u.suspended=0 AND p.city_id=? ORDER BY km""", (lng, lat, city_id))
+    return [{"name": r["name"], "bio": r["bio"], "rate": r["rate"], "verified": bool(r["verified"]), "km": round(r["km"], 1)}
+            for r in rows if category_id in (None, r["category_id"]) and r["km"] <= radius]
 
 @app.post("/api/tasks")
 def post_task(t: Task, u=Depends(role("customer")), c=Depends(db)):
     return {"id": c.execute("""INSERT INTO tasks(customer_id,city_id,category_id,title,details,budget,lat,lng)
-      VALUES(?,?,?,?,?,?,?,?)""", (u["id"],t.city_id,t.category_id,t.title,t.details,t.budget,t.lat,t.lng)).lastrowid}
+      VALUES(?,?,?,?,?,?,?,?) RETURNING id""", (u["id"],t.city_id,t.category_id,t.title,t.details,t.budget,t.lat,t.lng)).fetchone()["id"]}
 
 def public(r):
     return {k: r[k] for k in ("id","title","details","budget","status")}
@@ -165,7 +174,7 @@ def offer(tid: int, o: Offer, u=Depends(role("provider")), c=Depends(db)):
     if tid not in [t["id"] for t in my_tasks(u, c) if t["status"] in ("open","offers_received")]:
         raise HTTPException(404, "Task not available to you")
     try: c.execute("INSERT INTO offers(task_id,provider_id,price,note) VALUES(?,?,?,?)", (tid,u["id"],o.price,o.note))
-    except sqlite3.IntegrityError: raise HTTPException(409, "You already sent an offer")
+    except psycopg.errors.UniqueViolation: raise HTTPException(409, "You already sent an offer")
     c.execute("UPDATE tasks SET status='offers_received' WHERE id=?", (tid,))
     return {"ok": True}
 
@@ -196,13 +205,13 @@ def move(tid: int, action: str, u=Depends(user), c=Depends(db)):
 
 @app.get("/api/admin/stats")
 def stats(u=Depends(role("admin")), c=Depends(db)):
-    return {"users": dict(c.execute("SELECT role,COUNT(*) FROM users GROUP BY role").fetchall()),
-            "tasks": dict(c.execute("SELECT status,COUNT(*) FROM tasks GROUP BY status").fetchall()),
+    return {"users": {r["role"]: r["n"] for r in c.execute("SELECT role,COUNT(*) AS n FROM users GROUP BY role")},
+            "tasks": {r["status"]: r["n"] for r in c.execute("SELECT status,COUNT(*) AS n FROM tasks GROUP BY status")},
             "accounts": [dict(r) for r in c.execute("SELECT id,name,role,suspended FROM users")]}
 
 @app.post("/api/admin/categories")
 def add_category(name: str, u=Depends(role("admin")), c=Depends(db)):
-    c.execute("INSERT OR IGNORE INTO categories(name) VALUES(?)", (name.strip(),)); return {"ok": True}
+    c.execute("INSERT INTO categories(name) VALUES(?) ON CONFLICT DO NOTHING", (name.strip(),)); return {"ok": True}
 
 @app.post("/api/admin/users/{uid}/{action}")
 def moderate(uid: int, action: str, u=Depends(role("admin")), c=Depends(db)):
