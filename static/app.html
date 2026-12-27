@@ -1,0 +1,85 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.json"><title>Nearby</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--i:#33248c;--g:#127a50;--bg:#f5f5f8;--t:#202028}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--t);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}a{color:var(--i);text-decoration:none}
+.top{display:flex;gap:16px;align-items:center;padding:14px 5%;background:#fff;border-bottom:1px solid #ddd}.logo{font-size:24px;font-weight:800;margin-right:auto}
+main{max-width:860px;margin:auto;padding:24px 5%}h1,h2,h3{line-height:1.25}
+input,select{font:inherit;padding:10px 14px;border:1px solid #ccc;border-radius:10px;background:#fff;color:var(--t);margin:4px 8px 4px 0;max-width:100%}
+button{font:600 15px "Plus Jakarta Sans",system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:1px solid var(--i);background:#fff;color:var(--i);cursor:pointer;margin:4px 8px 4px 0}
+button[aria-pressed=true],#login,#postbtn,#save,#send{background:var(--i);color:#fff}.card button{background:var(--g);border-color:var(--g);color:#fff}
+#site,nav{display:flex;gap:4px;flex-wrap:wrap}#site{padding:8px 5%;background:#fff}nav{border-bottom:1px solid #ddd;padding-bottom:8px}
+.card{background:#fff;border:1px solid #e2e2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-wrap:anywhere}.card h3{margin:0}.price{color:var(--g);font-weight:800;font-size:22px}
+label{display:block;margin:10px 0}#skills label{display:inline-block;margin-right:16px}
+#msg{position:fixed;bottom:0;left:0;right:0;background:var(--i);color:#fff;text-align:center;font-weight:600}
+dialog{width:min(480px,94vw);border:1px solid #ddd;border-radius:14px}footer{background:var(--i);color:#fff;text-align:center;padding:24px;margin-top:32px}
+body.info #auth,body.info #app,body.info #adminbox{display:none!important}
+</style>
+<div class="top"><a class="logo" href="/">DoAble</a><a href="/">Home</a><a href="/explore">Explore</a></div><div id="site"><button data-page="home">Home</button><button data-page="about">About</button><button data-page="how">How it works</button><button data-page="faq">FAQ</button><button data-page="contact">Contact</button></div><main>
+<section class="page" id="about" hidden><h2>About DoAble</h2><p>DoAble connects people in Kanpur and Lucknow who need help with people who can do the work and earn.</p><p>You might need a driver while someone else needs help understanding an assignment. One account lets you do both: ask for help today, earn tomorrow.</p></section>
+<section class="page" id="how" hidden><h2>How it works</h2><h3>If you need help</h3><ol><li>Post your job with a budget.</li><li>Compare offers and chat about the price.</li><li>Hire one person.</li><li>Approve the work when it is done.</li></ol><h3>If you want to earn</h3><ol><li>Choose your skills.</li><li>Apply to jobs at the budget or your own price.</li><li>Get hired, then start the work.</li><li>Mark it as done.</li></ol></section>
+<section class="page" id="faq" hidden><h2>Questions</h2><details><summary>Can I both hire and earn?</summary><p>Yes. One account does both.</p></details><details><summary>Can I negotiate the price?</summary><p>Yes. Apply or receive an offer, then chat before hiring.</p></details><details><summary>Does DoAble handle payments?</summary><p>Not yet. Agree on how to pay before the work starts.</p></details><details><summary>Which work is not allowed?</summary><p>Anything illegal or unsafe, and doing exams or assignments for someone to submit as their own. Tutoring and guidance are welcome.</p></details><details><summary>How do I stay safe?</summary><p>Do not share passwords or OTPs. Meet in public places when you can.</p></details></section>
+<section class="page" id="contact" hidden><h2>Contact us</h2><p>Have a question or a problem? Email us at <a id="mail"></a>.</p><p>For a problem with a job, also use "Report problem" in My activity.</p></section>
+<section id="auth"><h2>Need a hand, or want to earn?</h2><p>Post a job or find work near you: tutoring, errands, repairs, design and more.</p><input id="name" placeholder="Name (new users)"><input id="email" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password (8+ letters)"><br><button id="login">Log in</button><button id="signup">Create account</button></section>
+<div id="app" hidden><nav><button data-tab="find">Find work</button><button data-tab="post">Get help</button><button data-tab="mine">My activity</button><button data-tab="me">My skills</button></nav>
+<div id="find"><p><select id="fcity" aria-label="City"></select><select id="fcat" aria-label="Type of work"></select></p><div id="jobs"></div></div>
+<div id="post" hidden><h2>What do you need done?</h2><label>City <select id="city"></select></label><label>Type of work <select id="cat"></select></label><label>Title <input id="title" placeholder="Write my lab file"></label><label>Details <input id="details" placeholder="Pages, date needed"></label><label>Your budget ₹ <input id="budget" type="number" min="1"></label><button id="postbtn">Post job</button></div>
+<div id="mine" hidden></div>
+<div id="me" hidden><h2>What work can you do?</h2><label>Your city <select id="mcity"></select></label><div id="skills"></div><label>About you <input id="bio" placeholder="I write neat assignments"></label><button id="save">Save skills</button><button id="alerts">Turn on job alerts</button></div></div>
+<div id="adminbox" hidden></div></main><footer>DoAble, serving Kanpur and Lucknow</footer><div id="msg" role="status"></div>
+<dialog id="chatbox"><h2>Chat</h2><div id="chat" style="max-height:40vh;overflow-y:auto"></div><input id="text" maxlength="1000" placeholder="Can you do it for less?" aria-label="Message"><button id="send">Send</button><button id="close">Close</button></dialog>
+<script>
+const CONTACT_EMAIL='your-email@example.com'; // change this to your real email
+const $=i=>document.getElementById(i);let tok,me,chatId,shown,prof={},meta;
+const say=t=>$('msg').textContent=t;
+async function api(path,method='GET',body){const r=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:body&&JSON.stringify(body)});
+ const d=await r.json();if(!r.ok){const e=typeof d.detail=='string'?d.detail:d.detail.map(x=>x.loc.at(-1)+': '+x.msg).join(', ');say(e);throw e}return d}
+const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+function card(box,title,lines=[],buttons=[]){const d=el('div','','card');d.append(el('h3',title));lines.forEach(([t,c])=>d.append(el('div',t,c)));for(const[l,f]of buttons){const b=el('button',l);b.onclick=f;d.append(b)}box.append(d);return d}
+const run=(path,body,done)=>async()=>{await api(path,'POST',body);say(done);await load()};
+const label={open:'Waiting for offers',offers_received:'Offers received',confirmed:'Hired',in_progress:'Work going on',work_done:'Waiting for approval',completed:'Completed',cancelled:'Cancelled',disputed:'Problem reported'};
+const offerPrice=(t,old)=>async()=>{const p=+prompt('Your price in ₹',old);if(p>0)await run(`tasks/${t}/offers`,{price:Math.round(p)},'Offer sent')()};
+const talk=id=>['Chat',async()=>{chatId=id;shown=-1;await showChat();$('chatbox').showModal()}];
+async function loadJobs(){const all=await api('jobs'),city=+$('fcity').value,cat=$('fcat').value,J=$('jobs');
+ const list=all.filter(j=>(!city||j.city_id==city)&&(cat=='all'||(cat=='mine'?!prof.skills||prof.skills.includes(j.category_id):j.category_id==+cat)));J.textContent='';
+ if(!list.length)J.append(el('p','No jobs here yet. Try "All types of work".'));
+ list.forEach(j=>card(J,j.title,[[`₹${j.budget}`,'price'],[`${j.category}, ${j.city}`],[j.details]],[['Apply at ₹'+j.budget,run(`tasks/${j.id}/offers`,{price:j.budget},'Applied. See My activity')],['Ask a different price',offerPrice(j.id,j.budget)]]))}
+async function loadMine(){const d=await api('mine'),M=$('mine');M.textContent='';M.append(el('h2','Jobs I posted'));
+ const go=(t,a,l)=>[l,run(`tasks/${t}/${a}`,undefined,'Updated')];
+ for(const t of d.posted){const b=[];if(['open','offers_received','confirmed'].includes(t.status))b.push(go(t.id,'cancel','Cancel job'));if(t.status=='work_done')b.push(go(t.id,'confirm','Approve work'));if(['in_progress','work_done'].includes(t.status))b.push(go(t.id,'dispute','Report problem'));
+  const c=card(M,t.title,[[label[t.status]],[`Budget ₹${t.budget}`]],b);
+  for(const o of t.offers){const bb=[talk(o.id)];if(t.status=='offers_received')bb.push(['Hire',run(`offers/${o.id}/accept`,undefined,'Hired')]);if(t.status=='offers_received'||o.hired)card(c,`${o.name}: ₹${o.price}`,[],bb)}}
+ M.append(el('h2','Work I applied for'));
+ for(const w of d.work){const b=[],open=['open','offers_received'].includes(w.status);if(open)b.push(talk(w.offer_id),['Change price',offerPrice(w.id,w.price)]);
+  if(w.hired){b.push(talk(w.offer_id));if(w.status=='confirmed')b.push(go(w.id,'start','Start work'));if(w.status=='in_progress')b.push(go(w.id,'finish','Mark as done'));if(['in_progress','work_done'].includes(w.status))b.push(go(w.id,'dispute','Report problem'))}
+  card(M,w.title,[[`Your price ₹${w.price}`,'price'],[open||w.hired?label[w.status]:'Someone else was hired']],b)}}
+async function load(){if(me=='admin'){const s=await api('admin/stats'),A=$('adminbox');A.textContent='';card(A,'Totals',[[JSON.stringify(s.users)],[JSON.stringify(s.tasks)]]);
+  s.accounts.filter(a=>a.role!='admin').forEach(a=>card(A,a.name,[[a.suspended?'Suspended':'Active']],[['Suspend',run(`admin/users/${a.id}/suspend`,undefined,'Suspended')],['Verify',run(`admin/users/${a.id}/verify`,undefined,'Verified')]]));return}
+ await loadJobs();await loadMine()}
+function show(t){for(const b of document.querySelectorAll('nav button')){$(b.dataset.tab).hidden=b.dataset.tab!=t;b.setAttribute('aria-pressed',b.dataset.tab==t)}say('')}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=async()=>{show(b.dataset.tab);await load()});
+async function auth(kind){const d=await api(kind,'POST',{name:$('name').value,email:$('email').value,password:$('pw').value});tok=d.token;me=d.role;$('auth').hidden=true;
+ if(me=='admin'){$('adminbox').hidden=false;return load()}
+ $('app').hidden=false;prof=await api('profile');if(prof.skills){$('mcity').value=$('fcity').value=prof.city_id;$('bio').value=prof.bio;document.querySelectorAll('#skills input').forEach(i=>i.checked=prof.skills.includes(+i.value))}
+ show('find');await load()}
+$('login').onclick=()=>auth('login');$('signup').onclick=()=>auth('signup');$('fcity').onchange=$('fcat').onchange=loadJobs;
+$('postbtn').onclick=async()=>{await api('tasks','POST',{city_id:+$('city').value,category_id:+$('cat').value,title:$('title').value,details:$('details').value,budget:+$('budget').value});$('title').value=$('details').value=$('budget').value='';show('mine');say('Job posted');await load()};
+$('save').onclick=async()=>{const b={city_id:+$('mcity').value,skills:[...document.querySelectorAll('#skills input:checked')].map(i=>+i.value),bio:$('bio').value};await api('profile','PUT',b);prof=b;$('fcity').value=b.city_id;$('fcat').value='mine';show('find');say('Showing jobs that match your skills');await load()};
+async function showChat(){if(!chatId)return;const m=await api(`offers/${chatId}/messages`);if(m.length===shown)return;shown=m.length;const C=$('chat');C.textContent='';m.forEach(x=>C.append(el('p',`${x.name}: ${x.body}`)));C.scrollTop=C.scrollHeight}
+$('send').onclick=async()=>{const body=$('text').value.trim();if(!body)return;await api(`offers/${chatId}/messages`,'POST',{body});$('text').value='';await showChat()};
+$('close').onclick=()=>$('chatbox').close();$('chatbox').onclose=()=>chatId=null;setInterval(showChat,4000);
+$('alerts').onclick=async()=>{
+ if(!('PushManager' in window))return say('This browser does not support alerts');
+ const{key}=await api('push-key');if(!key)return say('Alerts are not set up on the server');
+ if(await Notification.requestPermission()!='granted')return say('Allow notifications in your browser settings');
+ await navigator.serviceWorker.register('/sw.js');const reg=await navigator.serviceWorker.ready;
+ const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+ await api('subscribe','POST',sub.toJSON());say('Job alerts are on')};
+api('meta').then(m=>{meta=m;$('fcity').add(new Option('All cities',0));$('fcat').add(new Option('My skills','mine'));$('fcat').add(new Option('All types of work','all'));
+ for(const c of m.cities)for(const i of['city','fcity','mcity'])$(i).add(new Option(c.name,c.id));
+ for(const c of m.categories){for(const i of['cat','fcat'])$(i).add(new Option(c.name,c.id));const l=el('label','');const x=document.createElement('input');x.type='checkbox';x.value=c.id;l.append(x,' '+c.name);$('skills').append(l)}});
+document.getElementById('mail').textContent=CONTACT_EMAIL;document.getElementById('mail').href='mailto:'+CONTACT_EMAIL;
+function page(n){document.body.classList.toggle('info',n!='home');document.querySelectorAll('.page').forEach(x=>x.hidden=x.id!=n);
+ document.querySelectorAll('#site button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.page==n))}
+document.querySelectorAll('#site button').forEach(b=>b.onclick=()=>page(b.dataset.page));page(['about','how','faq','contact'].includes(location.hash.slice(1))?location.hash.slice(1):'home');
+</script>
