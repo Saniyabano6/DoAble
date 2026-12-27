@@ -18,7 +18,7 @@ function draw(){const q=$('q').value.toLowerCase(),c=$('city').value,k=$('cat').
  if(s!='new')t.sort((a,b)=>s=='low'?a.budget-b.budget:b.budget-a.budget);
  const p=data.providers.filter(x=>(!c||x.city==c)&&(!k||(x.skills||'').split(', ').includes(k))&&[x.name,x.skills,x.bio].join(' ').toLowerCase().includes(q));
  for(const id of['tasks','people'])$(id).textContent='';
- t.forEach(x=>card('tasks',x.title,['₹'+x.budget,x.category+', '+x.city]));p.forEach(x=>card('people',x.name+' ✔ Verified',[x.skills,x.bio,x.city]));
+ t.forEach(x=>card('tasks',x.title,['₹'+x.budget,x.category+', '+x.city]));p.forEach(x=>card('people',x.name+' (Verified)',[x.skills,x.bio,x.city]));
  if(!t.length)$('tasks').textContent='No open tasks match. Change a filter.';if(!p.length)$('people').textContent='No verified providers match yet.'}
 for(const i of['q','city','cat','max','sort'])$(i).oninput=draw;draw();
 fetch('/api/home?limit=200').then(r=>r.json()).then(d=>{data=d;draw()});
