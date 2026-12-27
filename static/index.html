@@ -1,38 +1,32 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DoAble: get help nearby, or earn</title>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-:root{--i:#33248c;--g:#127a50;--bg:#f5f5f8;--t:#202028}*{box-sizing:border-box}body{margin:0;font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--t)}
-nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 5%;position:sticky;top:0;background:#fff;border-bottom:1px solid #ddd;z-index:1}
-.logo{font-size:24px;font-weight:800;color:var(--i);margin-right:auto}a{color:var(--i);text-decoration:none}
-input,select{font:inherit;padding:10px 14px;border:1px solid #ccc;border-radius:10px;max-width:100%}
-.btn,button{display:inline-block;font:600 15px inherit;font-family:inherit;padding:10px 18px;border-radius:10px;border:1px solid var(--i);background:#fff;color:var(--i);cursor:pointer}.solid{background:var(--i);color:#fff}.green{background:var(--g);border-color:var(--g);color:#fff}
-section{padding:56px 5%}section:nth-of-type(even){background:var(--bg)}h1{font-size:clamp(32px,6vw,58px);line-height:1.1;max-width:15ch;margin:0 0 16px}h2{font-size:28px;margin:0 0 20px}h3{margin:0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}.card{background:#fff;border:1px solid #e2e2ea;border-radius:14px;padding:20px}.icon{font-size:32px}
-footer{background:var(--i);color:#fff;padding:40px 5%}footer a{color:#fff;display:block}
-</style>
-<nav><a class="logo" href="/">DoAble</a><input id="q" type="search" placeholder="Search tasks or services" aria-label="Search"><select id="city" aria-label="City"><option value="">All cities</select>
-<a href="/explore">Explore</a><a class="btn" href="/app">Log in</a><a class="btn solid" href="/app">Sign up</a><a class="btn green" href="/app">Become a provider</a></nav>
-<section><h1>Need something done? Find someone nearby.</h1><p>Errands, repairs, tutoring and digital work in Kanpur and Lucknow.</p><a class="btn solid" href="/app">Post a task</a> <a class="btn green" href="/app">Earn money</a></section>
-<section><h2>Explore services</h2><div class="grid" id="cats"></div></section>
-<section><h2>How DoAble works</h2><div class="grid"><div class="card"><h3>1. Post your task</h3>Say what you need and your budget.</div><div class="card"><h3>2. Compare offers</h3>Chat and agree on a price.</div><div class="card"><h3>3. Get it done</h3>Hire, then approve the finished work.</div></div></section>
-<section><h2>Recently posted tasks</h2><div class="grid" id="tasks"></div></section>
-<section><h2>Featured providers</h2><div class="grid" id="people"></div></section>
-<section><h2>Why choose DoAble</h2><div class="grid"><div class="card"><h3>One account</h3>Hire today, earn tomorrow.</div><div class="card"><h3>Talk before you hire</h3>Chat about the work and price.</div><div class="card"><h3>Local first</h3>Filter by your city.</div></div></section>
-<section><h2>Trust and safety</h2><p>Look for the verified badge, keep conversations in DoAble chat, never share an OTP, and report problems from My activity.</p></section>
-<section><h2>Stories from our users</h2><p>No reviews yet. Real customer testimonials and provider success stories will appear here.</p></section>
-<section><h2>Shopping assistance</h2><p>Need items from several shops? Post one task under Shopping &amp; delivery and list everything you need.</p><a class="btn green" href="/app">Post a shopping task</a></section>
-<section><h2>Get DoAble updates</h2><input id="email" type="email" placeholder="Your email" aria-label="Email"> <button id="join" class="solid">Subscribe</button><p id="joined" role="status"></p></section>
-<footer><div class="grid"><div><h3>DoAble</h3>Get help, or earn. Kanpur and Lucknow.</div><div><a href="/app#about">About us</a><a href="/app#how">How it works</a></div><div><a href="/app#faq">FAQs</a><a href="/app#contact">Contact us</a></div></div></footer>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DoAble: Get help. Get it done.</title>
+<meta name="description" content="Find local help or earn money in Kanpur and Lucknow.">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css">
+<header class="top"><a class="logo" href="/">DoAble</a><button id="menu" aria-label="Menu" aria-expanded="false">☰</button>
+<nav class="links"><a href="/explore">Explore</a><a href="#how">How it works</a><a href="#categories">Categories</a><select id="city" aria-label="City"><option value="">All cities<option>Kanpur<option>Lucknow</select><a href="/app">Log in</a><a href="/app">Sign up</a><a class="btn solid" href="/app">Become a provider</a></nav></header>
+<section class="band hero"><div><span class="badge">Your neighbourhood, your helping hand</span><h1>Got something to do? There’s <em>someone nearby.</em></h1><p class="sub">From everyday errands to expert services, discover people around you who are ready to help.</p><a class="btn solid" href="/app">Post a task</a><a class="btn" href="/app">Become a provider</a><p>✓ Kanpur &amp; Lucknow &nbsp; ✓ Local people &nbsp; ✓ Simple to use</p></div>
+<div class="float" aria-label="Examples of help on DoAble"><div class="card">🎓 <b>Tutoring</b><br>Get help with a tough topic</div><div class="card">🛍️ <b>Grocery pickup</b><br>Several shops, one errand</div><div class="card">🔧 <b>Home repair</b><br>Fix that leaking tap</div><div class="card tint">✅ <b>Task completed</b><br>One less thing to worry about</div></div></section>
+<section class="band alt" id="categories"><h2>Whatever you need, there’s a DoAble for it.</h2><p class="sub">Explore services from people in your city.</p><div class="grid" id="cats"></div></section>
+<section class="band" id="how"><h2>Three simple steps. One less thing to worry about.</h2><div class="grid"><div class="card"><span class="badge">01</span><h3>Post your task</h3>Tell us what you need, your city and your budget.</div><div class="card"><span class="badge">02</span><h3>Compare offers</h3>Chat with providers and agree on a price.</div><div class="card"><span class="badge">03</span><h3>Get it done</h3>Choose your provider and approve the work.</div></div></section>
+<section class="band alt"><h2>What’s happening nearby?</h2><div id="chips"></div><div class="grid" id="tasks" aria-live="polite">Loading tasks…</div></section>
+<section class="band"><h2>Meet the people who get things done.</h2><div class="grid" id="people">Loading providers…</div></section>
+<section class="band alt"><h2>Why choose DoAble</h2><div class="grid"><div class="card tint"><h3>One account, two possibilities</h3>Hire today, earn tomorrow.</div><div class="card tint"><h3>Talk before you hire</h3>Discuss the work and price first.</div><div class="card tint"><h3>Local people</h3>Find providers in your own city.</div><div class="card tint"><h3>Clear and simple</h3>Task details, price and chat in one place.</div></div></section>
+<section class="band" id="safety"><h2>Good work starts with trust.</h2><div class="grid"><div class="card">✔ <b>Verified badge</b><br>Shown only after our admin verifies a profile.</div><div class="card">💬 <b>In-app chat</b><br>Keep task agreements in one place.</div><div class="card">🚩 <b>Report problems</b><br>Use My activity once work has started.</div><div class="card">🔒 <b>Protect yourself</b><br>Never share an OTP or password.</div></div></section>
+<section class="band alt"><h2>Small tasks. Big relief.</h2><p class="empty">No reviews yet. Real experiences from our users will appear here.</p></section>
+<section class="band banner"><h2>🛒 Your shopping list. Someone else’s next task.</h2><p>Groceries from several shops or a parcel to pick up? Post one task.</p><a class="btn solid" href="/app">Post a shopping task</a></section>
+<section class="band"><h2>Stay in the DoAble loop.</h2><p class="sub">Updates about new services and local opportunities.</p><input id="email" type="email" placeholder="Your email" aria-label="Email"><button id="join" class="solid">Subscribe</button><p id="joined" role="status">We only store your email for these updates.</p></section>
+<footer><div class="grid"><div><h3>DoAble</h3>Get help. Get it done.</div><div><h3>Explore</h3><a href="/explore">Browse tasks and providers</a><a href="#categories">Categories</a></div><div><h3>For providers</h3><a href="/app">Become a provider</a><a href="/app#how">How earning works</a></div><div><h3>Company</h3><a href="/app#about">About us</a><a href="/app#faq">FAQs</a><a href="/app#contact">Contact us</a><a href="#safety">Trust and safety</a></div></div><p>© DoAble · Kanpur | Lucknow</p></footer>
 <script>
-const $=i=>document.getElementById(i);let data={tasks:[],providers:[]};
-const CATS=[['📚','Education','Tutoring, doubt solving, project guidance'],['🙋','Personal & urgent','Driver, helper, errands'],['🛒','Shopping & delivery','Groceries, pickup, parcels'],['💻','Professional','Design, editing, web development'],['🔧','Household','Electrician, plumber, cleaning'],['📄','Other','Documents, forms, queues']];
-function card(box,title,lines){const d=document.createElement('div');d.className='card';const h=document.createElement('h3');h.textContent=title;d.append(h);lines.forEach(t=>{const p=document.createElement('div');p.textContent=t;d.append(p)});$(box).append(d)}
-function draw(){const q=$('q').value.toLowerCase(),c=$('city').value,hit=x=>JSON.stringify(x).toLowerCase().includes(q),fill=(id,list,fn,empty)=>{$(id).textContent='';list.forEach(fn);if(!list.length)$(id).textContent=empty};
- fill('cats',CATS.filter(hit),x=>{card('cats',x[0]+' '+x[1],[x[2]]);const a=document.createElement('a');a.href='/explore?cat='+encodeURIComponent(x[1]);a.textContent='Explore';$('cats').lastChild.append(a)},'No matching service.');
- fill('tasks',data.tasks.filter(t=>(!c||t.city==c)&&hit(t)),t=>card('tasks',t.title,['₹'+t.budget,t.category+', '+t.city]),'No open tasks yet. Be the first to post one.');
- fill('people',data.providers.filter(p=>(!c||p.city==c)&&hit(p)),p=>card('people',p.name+' ✔ Verified',[p.skills,p.bio,p.city]),'Verified providers will appear here.')}
-$('q').oninput=$('city').onchange=draw;draw();
-for(const n of['Kanpur','Lucknow'])$('city').add(new Option(n,n));
-fetch('/api/home').then(r=>r.json()).then(d=>{data=d;draw()});
-$('join').onclick=async()=>{const r=await fetch('/api/newsletter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value})});$('joined').textContent=r.ok?'Subscribed. Thank you!':'Enter a valid email.'};
+const $=i=>document.getElementById(i);let data,cat='';
+const CATS=[['🎓','Education','Tutoring, doubt solving, project guidance'],['🤝','Personal & urgent','Drivers, helpers, errands'],['🛍️','Shopping & delivery','Groceries, pickup, parcels'],['💻','Professional','Design, editing, web development'],['🏠','Household','Electrician, plumber, cleaning'],['📄','Other','Documents, forms, queues']];
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+for(const[i,n,d]of CATS){const a=el('a','','card tint');a.href='/explore?cat='+encodeURIComponent(n);a.append(el('div',i,'icon'),el('h3',n+' →'),el('div',d));$('cats').append(a)}
+function fill(id,list,make,empty){$(id).textContent='';list.forEach(x=>$(id).append(make(x)));if(!list.length)$(id).append(el('p',empty,'empty'))}
+function draw(){if(!data)return;const c=$('city').value;
+ fill('tasks',data.tasks.filter(t=>(!c||t.city==c)&&(!cat||t.category==cat)).slice(0,6),t=>{const d=el('div','','card'),a=el('a','View details','btn');a.href='/app';d.append(el('span',t.category,'badge'),el('h3',t.title),el('div','₹'+t.budget,'price'),el('div',`${t.city} · ${t.offers} offer(s) · Open`),a);return d},'No open tasks here yet. Be the first to post one.');
+ fill('people',data.providers.filter(p=>!c||p.city==c).slice(0,6),p=>{const d=el('div','','card');d.append(el('div',p.name[0],'badge'),el('h3',p.name),el('div','✔ Verified · '+p.city),el('b',p.skills||''),el('div',p.bio||''));return d},'No verified providers here yet.')}
+for(const n of['All',...CATS.map(x=>x[1])]){const b=el('button',n);b.setAttribute('aria-pressed',n=='All');b.onclick=()=>{cat=n=='All'?'':n;for(const x of $('chips').children)x.setAttribute('aria-pressed',x==b);draw()};$('chips').append(b)}
+$('city').onchange=draw;
+$('menu').onclick=()=>$('menu').setAttribute('aria-expanded',document.querySelector('.links').classList.toggle('open'));
+fetch('/api/home?limit=200').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{data=d;draw()}).catch(()=>{$('tasks').textContent=$('people').textContent='Could not load. Please refresh.'});
+$('join').onclick=async()=>{$('join').disabled=true;try{const r=await fetch('/api/newsletter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value})});$('joined').textContent=r.ok?'Subscribed. Thank you!':'Enter a valid email.'}catch{$('joined').textContent='Something went wrong. Try again.'}$('join').disabled=false};
 </script>

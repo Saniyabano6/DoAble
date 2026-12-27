@@ -1,20 +1,6 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.json"><title>Nearby</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-:root{--i:#33248c;--g:#127a50;--bg:#f5f5f8;--t:#202028}*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--t);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}a{color:var(--i);text-decoration:none}
-.top{display:flex;gap:16px;align-items:center;padding:14px 5%;background:#fff;border-bottom:1px solid #ddd}.logo{font-size:24px;font-weight:800;margin-right:auto}
-main{max-width:860px;margin:auto;padding:24px 5%}h1,h2,h3{line-height:1.25}
-input,select{font:inherit;padding:10px 14px;border:1px solid #ccc;border-radius:10px;background:#fff;color:var(--t);margin:4px 8px 4px 0;max-width:100%}
-button{font:600 15px "Plus Jakarta Sans",system-ui,sans-serif;padding:10px 18px;border-radius:10px;border:1px solid var(--i);background:#fff;color:var(--i);cursor:pointer;margin:4px 8px 4px 0}
-button[aria-pressed=true],#login,#postbtn,#save,#send{background:var(--i);color:#fff}.card button{background:var(--g);border-color:var(--g);color:#fff}
-#site,nav{display:flex;gap:4px;flex-wrap:wrap}#site{padding:8px 5%;background:#fff}nav{border-bottom:1px solid #ddd;padding-bottom:8px}
-.card{background:#fff;border:1px solid #e2e2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-wrap:anywhere}.card h3{margin:0}.price{color:var(--g);font-weight:800;font-size:22px}
-label{display:block;margin:10px 0}#skills label{display:inline-block;margin-right:16px}
-#msg{position:fixed;bottom:0;left:0;right:0;background:var(--i);color:#fff;text-align:center;font-weight:600}
-dialog{width:min(480px,94vw);border:1px solid #ddd;border-radius:14px}footer{background:var(--i);color:#fff;text-align:center;padding:24px;margin-top:32px}
-body.info #auth,body.info #app,body.info #adminbox{display:none!important}
-</style>
+<link rel="stylesheet" href="/style.css">
 <div class="top"><a class="logo" href="/">DoAble</a><a href="/">Home</a><a href="/explore">Explore</a></div><div id="site"><button data-page="home">Home</button><button data-page="about">About</button><button data-page="how">How it works</button><button data-page="faq">FAQ</button><button data-page="contact">Contact</button></div><main>
 <section class="page" id="about" hidden><h2>About DoAble</h2><p>DoAble connects people in Kanpur and Lucknow who need help with people who can do the work and earn.</p><p>You might need a driver while someone else needs help understanding an assignment. One account lets you do both: ask for help today, earn tomorrow.</p></section>
 <section class="page" id="how" hidden><h2>How it works</h2><h3>If you need help</h3><ol><li>Post your job with a budget.</li><li>Compare offers and chat about the price.</li><li>Hire one person.</li><li>Approve the work when it is done.</li></ol><h3>If you want to earn</h3><ol><li>Choose your skills.</li><li>Apply to jobs at the budget or your own price.</li><li>Get hired, then start the work.</li><li>Mark it as done.</li></ol></section>

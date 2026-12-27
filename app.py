@@ -128,6 +128,9 @@ def subscribe(s: dict, u=Depends(role("member")), c=Depends(db)):
 @app.get("/explore")
 def explore(): return FileResponse("static/explore.html")
 
+@app.get("/style.css")
+def style(): return FileResponse("static/style.css", media_type="text/css")
+
 @app.get("/app")
 def app_page(): return FileResponse("static/app.html")
 
@@ -142,7 +145,8 @@ def newsletter(s: Subscriber, c=Depends(db)):
 @app.get("/api/home")
 def home_data(limit: int = 6, c=Depends(db)):
     limit = max(1, min(limit, 200))
-    tasks = c.execute("""SELECT t.title,t.budget,ci.name AS city,ca.name AS category FROM tasks t
+    tasks = c.execute("""SELECT t.title,t.budget,ci.name AS city,ca.name AS category,
+      (SELECT COUNT(*) FROM offers o WHERE o.task_id=t.id) AS offers FROM tasks t
       JOIN cities ci ON ci.id=t.city_id JOIN categories ca ON ca.id=t.category_id
       WHERE t.status IN('open','offers_received') ORDER BY t.id DESC LIMIT ?""", (limit,)).fetchall()
     providers = c.execute("""SELECT u.name,p.bio,ci.name AS city,
