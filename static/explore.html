@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Explore services | DoAble</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--i:#33248c;--g:#127a50;--t:#202028}*{box-sizing:border-box}body{margin:0;background:#f5f5f8;color:var(--t);font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif}
+nav{display:flex;gap:16px;align-items:center;padding:14px 5%;background:#fff;border-bottom:1px solid #ddd}.logo{font-size:24px;font-weight:800;margin-right:auto}a{color:var(--i);text-decoration:none}
+main{max-width:1100px;margin:auto;padding:24px 5%}.bar{display:flex;flex-wrap:wrap;gap:10px}input,select{font:inherit;padding:10px;border:1px solid #ccc;border-radius:10px;max-width:100%}#q{flex:1 1 240px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}.card{background:#fff;border:1px solid #e2e2ea;border-radius:14px;padding:18px}h3{margin:0}.go{display:inline-block;background:var(--g);color:#fff;padding:8px 14px;border-radius:8px;margin-top:8px}
+</style>
+<nav><a class="logo" href="/">DoAble</a><a href="/app">Log in / Sign up</a></nav>
+<main><h1>Explore services</h1>
+<div class="bar"><input id="q" type="search" placeholder="Search by task or service" aria-label="Search"><select id="city" aria-label="City"><option value="">All cities<option>Kanpur<option>Lucknow</select><select id="cat" aria-label="Category"><option value="">All categories</select>
+<input id="max" type="number" min="1" placeholder="Max budget ₹" aria-label="Maximum budget"><select id="sort" aria-label="Sort"><option value="new">Newest first<option value="low">Budget: low to high<option value="high">Budget: high to low</select></div>
+<p id="subs"></p><h2>Open tasks</h2><div class="grid" id="tasks"></div><h2>Verified providers</h2><div class="grid" id="people"></div></main>
+<script>
+const $=i=>document.getElementById(i);let data={tasks:[],providers:[]};
+const SUBS={'Education':'Tutoring, doubt solving, notes, presentations, project guidance','Personal & urgent':'Driver, assistant, event helper, elderly help, errands','Shopping & delivery':'Groceries, medicine pickup, parcels, multi-store shopping','Professional':'Design, video editing, resumes, computer repair, web development, writing','Household':'Electrician, plumber, cleaning, furniture assembly, maintenance','Other':'Document collection, form filling, queue help, events'};
+for(const c in SUBS)$('cat').add(new Option(c,c));
+$('cat').value=new URLSearchParams(location.search).get('cat')||'';
+function card(box,title,lines){const d=document.createElement('div');d.className='card';const h=document.createElement('h3');h.textContent=title;d.append(h);lines.forEach(t=>{const p=document.createElement('div');p.textContent=t;d.append(p)});const a=document.createElement('a');a.className='go';a.href='/app';a.textContent=box=='tasks'?'Log in to apply':'Post a task';d.append(a);$(box).append(d)}
+function draw(){const q=$('q').value.toLowerCase(),c=$('city').value,k=$('cat').value,max=+$('max').value,s=$('sort').value;
+ $('subs').textContent=k?'Includes: '+SUBS[k]:'';
+ let t=data.tasks.filter(x=>(!c||x.city==c)&&(!k||x.category==k)&&(!max||x.budget<=max)&&(x.title+' '+x.category).toLowerCase().includes(q));
+ if(s!='new')t.sort((a,b)=>s=='low'?a.budget-b.budget:b.budget-a.budget);
+ const p=data.providers.filter(x=>(!c||x.city==c)&&(!k||(x.skills||'').split(', ').includes(k))&&[x.name,x.skills,x.bio].join(' ').toLowerCase().includes(q));
+ for(const id of['tasks','people'])$(id).textContent='';
+ t.forEach(x=>card('tasks',x.title,['₹'+x.budget,x.category+', '+x.city]));p.forEach(x=>card('people',x.name+' ✔ Verified',[x.skills,x.bio,x.city]));
+ if(!t.length)$('tasks').textContent='No open tasks match. Change a filter.';if(!p.length)$('people').textContent='No verified providers match yet.'}
+for(const i of['q','city','cat','max','sort'])$(i).oninput=draw;draw();
+fetch('/api/home?limit=200').then(r=>r.json()).then(d=>{data=d;draw()});
+</script>

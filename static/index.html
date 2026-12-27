@@ -1,61 +1,38 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nearby</title>
-<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;700&family=Yatra+One&display=swap" rel="stylesheet">
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DoAble: get help nearby, or earn</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#1d2366;--haldi:#ffc21c;--eent:#b8382b;--leaf:#17704a;--chuna:#fbfcf7}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--chuna);color:var(--ink);font:17px/1.5 Mukta,system-ui,sans-serif}
-h1,h2{font-family:"Yatra One",Georgia,serif;font-weight:400;line-height:1.15;margin:0 0 12px}
-header{background:var(--ink);color:var(--chuna);border:10px solid var(--haldi);outline:3px solid var(--eent);outline-offset:-18px;padding:48px 32px;margin:8px}
-h1{font-size:clamp(34px,8vw,72px);color:var(--haldi);text-shadow:3px 3px 0 var(--eent);max-width:14ch}h2{font-size:28px}
-main{max-width:780px;margin:auto;padding:16px}section{padding:28px 0;border-bottom:3px double var(--ink)}
-input,select{font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--ink);padding:8px 2px;margin:6px 10px 6px 0;max-width:100%}
-button{font:700 16px Mukta,system-ui,sans-serif;background:var(--haldi);color:var(--ink);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:8px 18px;margin:6px 6px 6px 0;cursor:pointer}
-button:active{transform:translate(3px,3px);box-shadow:none}:focus-visible{outline:3px solid var(--eent);outline-offset:3px}
-#stones{display:flex;gap:10px;align-items:flex-end;border-bottom:8px solid var(--ink);margin:16px 0;overflow-x:auto;padding-top:4px}
-#stones button{width:62px;flex:none;margin:0;box-shadow:none;border-radius:31px 31px 0 0;border-bottom:0;padding:0 0 10px;background:#fff;overflow:hidden}
-#stones button::before{content:"";display:block;height:28px;background:#cfd2c8;margin-bottom:6px}
-#stones button[aria-pressed=true]{transform:translateY(-4px)}#stones button[aria-pressed=true]::before{background:var(--haldi)}
-.item{background:#fff;border:2px solid var(--ink);border-top:8px dashed var(--eent);padding:14px;margin:14px 0;box-shadow:5px 5px 0 #1d236626;overflow-wrap:anywhere}
-.item button{background:var(--leaf);color:#fff}
-#msg{position:sticky;top:0;background:var(--haldi);font-weight:700;padding:0 16px;z-index:1}
+:root{--i:#33248c;--g:#127a50;--bg:#f5f5f8;--t:#202028}*{box-sizing:border-box}body{margin:0;font:16px/1.6 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--t)}
+nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 5%;position:sticky;top:0;background:#fff;border-bottom:1px solid #ddd;z-index:1}
+.logo{font-size:24px;font-weight:800;color:var(--i);margin-right:auto}a{color:var(--i);text-decoration:none}
+input,select{font:inherit;padding:10px 14px;border:1px solid #ccc;border-radius:10px;max-width:100%}
+.btn,button{display:inline-block;font:600 15px inherit;font-family:inherit;padding:10px 18px;border-radius:10px;border:1px solid var(--i);background:#fff;color:var(--i);cursor:pointer}.solid{background:var(--i);color:#fff}.green{background:var(--g);border-color:var(--g);color:#fff}
+section{padding:56px 5%}section:nth-of-type(even){background:var(--bg)}h1{font-size:clamp(32px,6vw,58px);line-height:1.1;max-width:15ch;margin:0 0 16px}h2{font-size:28px;margin:0 0 20px}h3{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}.card{background:#fff;border:1px solid #e2e2ea;border-radius:14px;padding:20px}.icon{font-size:32px}
+footer{background:var(--i);color:#fff;padding:40px 5%}footer a{color:#fff;display:block}
 </style>
-<header><h1>Need something done?</h1>Find someone nearby in Kanpur and Lucknow.</header>
-<div id="msg" role="status"></div><main>
-<section><h2>Where and what?</h2><select id="city" aria-label="City"></select><select id="cat" aria-label="Service"></select><button id="gps">Use my GPS</button>
-<p>How far should we look?</p><div id="stones"></div><select id="rad" hidden><option>1<option>3<option>5<option selected>10<option>25</select>
-<button id="find">Find someone</button><div id="found"></div></section>
-<section><h2>Your account</h2><input id="name" placeholder="Name (signup)"><input id="email" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password (8+)">
-<select id="role"><option value="customer">I need help<option value="provider">I want to earn</select><br><button id="signup">Sign up</button><button id="login">Log in</button></section>
-<section id="customer" hidden><h2>Post a task</h2><input id="title" placeholder="Task title"><input id="details" placeholder="Details"><input id="budget" type="number" placeholder="Budget ₹"><button id="post">Post task</button></section>
-<section id="provider" hidden><h2>Your provider profile</h2><p>Pick your city, service and radius above.</p><input id="bio" placeholder="Skills and experience"><input id="rate" type="number" placeholder="Rate ₹"><button id="save">Save profile</button></section>
-<section id="work" hidden><h2>Your tasks</h2><button id="refresh">Refresh</button><div id="list"></div></section></main>
+<nav><a class="logo" href="/">DoAble</a><input id="q" type="search" placeholder="Search tasks or services" aria-label="Search"><select id="city" aria-label="City"><option value="">All cities</select>
+<a href="/explore">Explore</a><a class="btn" href="/app">Log in</a><a class="btn solid" href="/app">Sign up</a><a class="btn green" href="/app">Become a provider</a></nav>
+<section><h1>Need something done? Find someone nearby.</h1><p>Errands, repairs, tutoring and digital work in Kanpur and Lucknow.</p><a class="btn solid" href="/app">Post a task</a> <a class="btn green" href="/app">Earn money</a></section>
+<section><h2>Explore services</h2><div class="grid" id="cats"></div></section>
+<section><h2>How DoAble works</h2><div class="grid"><div class="card"><h3>1. Post your task</h3>Say what you need and your budget.</div><div class="card"><h3>2. Compare offers</h3>Chat and agree on a price.</div><div class="card"><h3>3. Get it done</h3>Hire, then approve the finished work.</div></div></section>
+<section><h2>Recently posted tasks</h2><div class="grid" id="tasks"></div></section>
+<section><h2>Featured providers</h2><div class="grid" id="people"></div></section>
+<section><h2>Why choose DoAble</h2><div class="grid"><div class="card"><h3>One account</h3>Hire today, earn tomorrow.</div><div class="card"><h3>Talk before you hire</h3>Chat about the work and price.</div><div class="card"><h3>Local first</h3>Filter by your city.</div></div></section>
+<section><h2>Trust and safety</h2><p>Look for the verified badge, keep conversations in DoAble chat, never share an OTP, and report problems from My activity.</p></section>
+<section><h2>Stories from our users</h2><p>No reviews yet. Real customer testimonials and provider success stories will appear here.</p></section>
+<section><h2>Shopping assistance</h2><p>Need items from several shops? Post one task under Shopping &amp; delivery and list everything you need.</p><a class="btn green" href="/app">Post a shopping task</a></section>
+<section><h2>Get DoAble updates</h2><input id="email" type="email" placeholder="Your email" aria-label="Email"> <button id="join" class="solid">Subscribe</button><p id="joined" role="status"></p></section>
+<footer><div class="grid"><div><h3>DoAble</h3>Get help, or earn. Kanpur and Lucknow.</div><div><a href="/app#about">About us</a><a href="/app#how">How it works</a></div><div><a href="/app#faq">FAQs</a><a href="/app#contact">Contact us</a></div></div></footer>
 <script>
-for(const o of document.getElementById('rad').options){const r=document.getElementById('rad'),b=document.createElement('button');b.textContent=o.value+' km';b.setAttribute('aria-pressed',o.selected);
- b.onclick=()=>{r.value=o.value;for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x==b)};document.getElementById('stones').append(b)}
-const $=i=>document.getElementById(i);let tok,me,gps,cities;
-async function api(path,method='GET',body){const r=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:body&&JSON.stringify(body)});
- const d=await r.json();if(!r.ok){const e=typeof d.detail=='string'?d.detail:d.detail.map(x=>x.loc.at(-1)+': '+x.msg).join(', ');$('msg').textContent=e;throw e}$('msg').textContent='';return d}
-function row(parent,text,buttons=[]){const d=document.createElement('div');d.className='item';d.textContent=text+' ';for(const[l,f]of buttons){const b=document.createElement('button');b.textContent=l;b.onclick=f;d.append(b,' ')}parent.append(d)}
-const geo=()=>{const c=cities.find(x=>x.id==$('city').value);return{city_id:c.id,category_id:+$('cat').value,...(gps||{lat:c.lat,lng:c.lng})}};
-const act=(p,b)=>async()=>{await api(p,'POST',b);await load()};
-async function load(){const L=$('list');L.textContent='';
- if(me=='admin'){const s=await api('admin/stats');row(L,'Users '+JSON.stringify(s.users)+' | Tasks '+JSON.stringify(s.tasks));
-  s.accounts.forEach(a=>row(L,`${a.name} (${a.role})${a.suspended?' suspended':''}`,a.role=='admin'?[]:[['Suspend',act(`admin/users/${a.id}/suspend`)],...(a.role=='provider'?[['Verify',act(`admin/users/${a.id}/verify`)]]:[])]));return}
- const tasks=await api('tasks');if(!tasks.length)row(L,me=='customer'?'No tasks yet. Post one above.':'No nearby tasks. Save your profile, then refresh.');
- for(const t of tasks){const go=a=>[a,act(`tasks/${t.id}/${a}`)],s=t.status,b=[];
-  if(me=='customer'){if(['open','offers_received','confirmed'].includes(s))b.push(go('cancel'));if(s=='work_done')b.push(go('confirm'))}
-  else{if(['open','offers_received'].includes(s))b.push(['Send offer at budget',act(`tasks/${t.id}/offers`,{price:t.budget})]);if(s=='confirmed')b.push(go('start'));if(s=='in_progress')b.push(go('finish'))}
-  if(['in_progress','work_done'].includes(s))b.push(go('dispute'));
-  row(L,`${t.title}: ${t.details} (₹${t.budget}, ${s})`,b);
-  if(s=='offers_received')for(const o of t.offers||[])row(L,`Offer from ${o.name}: ₹${o.price}`,[['Hire',act(`offers/${o.id}/accept`)]])}}
-async function auth(kind){const d=await api(kind,'POST',{name:$('name').value,email:$('email').value,password:$('pw').value,role:$('role').value});tok=d.token;me=d.role;
- for(const r of['customer','provider'])$(r).hidden=me!=r;$('work').hidden=false;await load()}
-$('signup').onclick=()=>auth('signup');$('login').onclick=()=>auth('login');$('refresh').onclick=load;
-$('city').onchange=()=>gps=null;
-$('gps').onclick=()=>navigator.geolocation.getCurrentPosition(p=>{gps={lat:p.coords.latitude,lng:p.coords.longitude};$('msg').textContent='GPS location set'},()=>$('msg').textContent='GPS unavailable, using city centre');
-$('find').onclick=async()=>{const g=geo(),F=$('found');F.textContent='';const r=await api('providers?'+new URLSearchParams({...g,radius:$('rad').value}));
- if(!r.length)row(F,'No providers here yet. Try a bigger radius or post a task.');r.forEach(p=>row(F,`${p.name}${p.verified?' (verified)':''}: ${p.bio}, ₹${p.rate}, about ${p.km} km`))};
-$('post').onclick=async()=>{await api('tasks','POST',{...geo(),title:$('title').value,details:$('details').value,budget:+$('budget').value});await load()};
-$('save').onclick=async()=>{await api('profile','PUT',{...geo(),bio:$('bio').value,rate:+$('rate').value,radius:+$('rad').value});await load()};
-api('meta').then(m=>{cities=m.cities;for(const[id,l]of[['city',cities],['cat',m.categories]])l.forEach(x=>$(id).add(new Option(x.name,x.id)))});
+const $=i=>document.getElementById(i);let data={tasks:[],providers:[]};
+const CATS=[['📚','Education','Tutoring, doubt solving, project guidance'],['🙋','Personal & urgent','Driver, helper, errands'],['🛒','Shopping & delivery','Groceries, pickup, parcels'],['💻','Professional','Design, editing, web development'],['🔧','Household','Electrician, plumber, cleaning'],['📄','Other','Documents, forms, queues']];
+function card(box,title,lines){const d=document.createElement('div');d.className='card';const h=document.createElement('h3');h.textContent=title;d.append(h);lines.forEach(t=>{const p=document.createElement('div');p.textContent=t;d.append(p)});$(box).append(d)}
+function draw(){const q=$('q').value.toLowerCase(),c=$('city').value,hit=x=>JSON.stringify(x).toLowerCase().includes(q),fill=(id,list,fn,empty)=>{$(id).textContent='';list.forEach(fn);if(!list.length)$(id).textContent=empty};
+ fill('cats',CATS.filter(hit),x=>{card('cats',x[0]+' '+x[1],[x[2]]);const a=document.createElement('a');a.href='/explore?cat='+encodeURIComponent(x[1]);a.textContent='Explore';$('cats').lastChild.append(a)},'No matching service.');
+ fill('tasks',data.tasks.filter(t=>(!c||t.city==c)&&hit(t)),t=>card('tasks',t.title,['₹'+t.budget,t.category+', '+t.city]),'No open tasks yet. Be the first to post one.');
+ fill('people',data.providers.filter(p=>(!c||p.city==c)&&hit(p)),p=>card('people',p.name+' ✔ Verified',[p.skills,p.bio,p.city]),'Verified providers will appear here.')}
+$('q').oninput=$('city').onchange=draw;draw();
+for(const n of['Kanpur','Lucknow'])$('city').add(new Option(n,n));
+fetch('/api/home').then(r=>r.json()).then(d=>{data=d;draw()});
+$('join').onclick=async()=>{const r=await fetch('/api/newsletter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value})});$('joined').textContent=r.ok?'Subscribed. Thank you!':'Enter a valid email.'};
 </script>

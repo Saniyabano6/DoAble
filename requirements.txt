@@ -1,3 +1,4 @@
+pywebpush
 fastapi
 uvicorn
 httpx

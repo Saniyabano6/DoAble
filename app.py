@@ -1,9 +1,10 @@
-import os, hashlib, hmac, secrets, time, math
+import os, hashlib, hmac, secrets, time, json
 import psycopg
 from psycopg.rows import dict_row
-from fastapi import FastAPI, HTTPException, Header, Depends
+from fastapi import FastAPI, HTTPException, Header, Depends, BackgroundTasks
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+from push import allowed, notify_matches
 
 SECRET = (os.getenv("SECRET_KEY") or secrets.token_hex(32)).encode()
 app = FastAPI(title="Nearby")
@@ -20,6 +21,13 @@ CREATE TABLE IF NOT EXISTS tasks(id SERIAL PRIMARY KEY,customer_id INT REFERENCE
  status TEXT DEFAULT 'open',provider_id INT REFERENCES users);
 CREATE TABLE IF NOT EXISTS offers(id SERIAL PRIMARY KEY,task_id INT REFERENCES tasks,provider_id INT REFERENCES users,
  price INT CHECK(price>0),note TEXT,UNIQUE(task_id,provider_id));
+CREATE TABLE IF NOT EXISTS messages(id SERIAL PRIMARY KEY,task_id INT REFERENCES tasks,sender_id INT REFERENCES users,
+ body TEXT,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS profiles(user_id INT PRIMARY KEY REFERENCES users,city_id INT REFERENCES cities,
+ skills INT[],bio TEXT,verified INT DEFAULT 0);
+CREATE TABLE IF NOT EXISTS subscribers(email TEXT PRIMARY KEY);
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS offer_id INT REFERENCES offers;
+CREATE TABLE IF NOT EXISTS subscriptions(endpoint TEXT PRIMARY KEY,user_id INT REFERENCES users,data TEXT);
 """
 
 class Conn(psycopg.Connection):
@@ -54,14 +62,9 @@ def user(authorization: str = Header(""), c=Depends(db)):
 
 def role(r):
     def check(u=Depends(user)):
-        if u["role"] != r: raise HTTPException(403, f"Only for {r}")
+        if (u["role"] == "admin") != (r == "admin"): raise HTTPException(403, "Not allowed for this account")
         return u
     return check
-
-def km(a, b, c, d):
-    a, b, c, d = map(math.radians, (a, b, c, d))
-    h = math.sin((c-a)/2)**2 + math.cos(a)*math.cos(c)*math.sin((d-b)/2)**2
-    return 12742 * math.asin(math.sqrt(h))
 
 @app.on_event("startup")
 def init():
@@ -70,12 +73,13 @@ def init():
         for q in SCHEMA.split(";"):
             if q.strip(): c.execute(q)
         # Block Supabase's public Data API; this server connects as table owner.
-        for t in ("cities","categories","users","providers","tasks","offers"):
+        for t in ("cities","categories","users","providers","tasks","offers","messages","subscriptions","profiles","subscribers"):
             c.execute(f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY")
         for city in (("Kanpur",26.4499,80.3319),("Lucknow",26.8467,80.9462)):
             c.execute("INSERT INTO cities(name,lat,lng) VALUES(?,?,?) ON CONFLICT DO NOTHING", city)
         for n in ("Education","Personal & urgent","Shopping & delivery","Professional","Household","Other"):
             c.execute("INSERT INTO categories(name) VALUES(?) ON CONFLICT DO NOTHING", (n,))
+        c.execute("INSERT INTO profiles SELECT user_id,city_id,ARRAY[category_id],bio,verified FROM providers ON CONFLICT DO NOTHING")
         email, pw = os.getenv("ADMIN_EMAIL"), os.getenv("ADMIN_PASSWORD")
         if email and pw:
             c.execute("INSERT INTO users(name,email,pw,role) VALUES('Admin',?,?,'admin') ON CONFLICT DO NOTHING", (email.lower(), hash_pw(pw)))
@@ -84,22 +88,18 @@ class Signup(BaseModel):
     name: str = Field(min_length=2, max_length=60)
     email: str = Field(pattern=r"^\S+@\S+\.\S+$")
     password: str = Field(min_length=8)
-    role: str = Field(pattern="^(customer|provider)$")
 class Login(BaseModel):
     email: str
     password: str
-class Geo(BaseModel):
+class Profile(BaseModel):
+    city_id: int
+    skills: list[int] = Field(min_length=1)
+    bio: str = Field("", max_length=500)
+class Task(BaseModel):
     city_id: int
     category_id: int
-    lat: float = Field(ge=-90, le=90)
-    lng: float = Field(ge=-180, le=180)
-class Profile(Geo):
-    bio: str = Field(max_length=500)
-    rate: int = Field(gt=0)
-    radius: float = Field(gt=0, le=50)
-class Task(Geo):
     title: str = Field(min_length=5, max_length=100)
-    details: str = Field(max_length=2000)
+    details: str = Field("", max_length=2000)
     budget: int = Field(gt=0)
 class Offer(BaseModel):
     price: int = Field(gt=0)
@@ -107,6 +107,49 @@ class Offer(BaseModel):
 
 @app.get("/")
 def home(): return FileResponse("static/index.html")
+
+@app.get("/sw.js")
+def sw(): return FileResponse("static/sw.js", media_type="application/javascript")
+
+@app.get("/manifest.json")
+def manifest(): return FileResponse("static/manifest.json")
+
+@app.get("/api/push-key")
+def push_key(): return {"key": os.getenv("VAPID_PUBLIC_KEY", "")}
+
+@app.post("/api/subscribe")
+def subscribe(s: dict, u=Depends(role("member")), c=Depends(db)):
+    url = str(s.get("endpoint", ""))
+    if not allowed(url): raise HTTPException(400, "Unsupported push service")
+    c.execute("""INSERT INTO subscriptions(endpoint,user_id,data) VALUES(?,?,?)
+      ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id,data=excluded.data""", (url, u["id"], json.dumps(s)))
+    return {"ok": True}
+
+@app.get("/explore")
+def explore(): return FileResponse("static/explore.html")
+
+@app.get("/app")
+def app_page(): return FileResponse("static/app.html")
+
+class Subscriber(BaseModel):
+    email: str = Field(pattern=r"^\S+@\S+\.\S+$", max_length=200)
+
+@app.post("/api/newsletter")
+def newsletter(s: Subscriber, c=Depends(db)):
+    c.execute("INSERT INTO subscribers(email) VALUES(?) ON CONFLICT DO NOTHING", (s.email.lower(),))
+    return {"ok": True}
+
+@app.get("/api/home")
+def home_data(limit: int = 6, c=Depends(db)):
+    limit = max(1, min(limit, 200))
+    tasks = c.execute("""SELECT t.title,t.budget,ci.name AS city,ca.name AS category FROM tasks t
+      JOIN cities ci ON ci.id=t.city_id JOIN categories ca ON ca.id=t.category_id
+      WHERE t.status IN('open','offers_received') ORDER BY t.id DESC LIMIT ?""", (limit,)).fetchall()
+    providers = c.execute("""SELECT u.name,p.bio,ci.name AS city,
+      (SELECT string_agg(name, ', ') FROM categories WHERE id=ANY(p.skills)) AS skills
+      FROM profiles p JOIN users u ON u.id=p.user_id JOIN cities ci ON ci.id=p.city_id
+      WHERE p.verified=1 AND u.suspended=0 LIMIT ?""", (limit,)).fetchall()
+    return {"tasks": tasks, "providers": providers}
 
 @app.get("/api/meta")
 def meta(c=Depends(db)):
@@ -116,9 +159,9 @@ def meta(c=Depends(db)):
 def signup(s: Signup, c=Depends(db)):
     try:
         uid = c.execute("INSERT INTO users(name,email,pw,role) VALUES(?,?,?,?) RETURNING id",
-            (s.name, s.email.lower(), hash_pw(s.password), s.role)).fetchone()["id"]
+            (s.name, s.email.lower(), hash_pw(s.password), "customer")).fetchone()["id"]
     except psycopg.errors.UniqueViolation: raise HTTPException(409, "Email already registered")
-    return {"token": token(uid), "role": s.role}
+    return {"token": token(uid), "role": "customer"}
 
 attempts = {}
 @app.post("/api/login")
@@ -132,58 +175,89 @@ def login(l: Login, c=Depends(db)):
         raise HTTPException(401, "Wrong email or password")
     return {"token": token(u["id"]), "role": u["role"]}
 
+@app.get("/api/profile")
+def get_profile(u=Depends(user), c=Depends(db)):
+    return c.execute("SELECT city_id,skills,bio FROM profiles WHERE user_id=?", (u["id"],)).fetchone() or {}
+
 @app.put("/api/profile")
-def profile(p: Profile, u=Depends(role("provider")), c=Depends(db)):
-    c.execute("""INSERT INTO providers(user_id,city_id,category_id,bio,rate,lat,lng,radius) VALUES(?,?,?,?,?,?,?,?)
-      ON CONFLICT(user_id) DO UPDATE SET city_id=excluded.city_id,category_id=excluded.category_id,bio=excluded.bio,
-      rate=excluded.rate,lat=excluded.lat,lng=excluded.lng,radius=excluded.radius,verified=0""",
-      (u["id"], p.city_id, p.category_id, p.bio, p.rate, p.lat, p.lng, p.radius))
+def profile(p: Profile, u=Depends(role("member")), c=Depends(db)):
+    c.execute("""INSERT INTO profiles(user_id,city_id,skills,bio) VALUES(?,?,?,?) ON CONFLICT(user_id)
+      DO UPDATE SET city_id=excluded.city_id,skills=excluded.skills,bio=excluded.bio,verified=0""",
+      (u["id"], p.city_id, p.skills, p.bio))
     return {"ok": True}
 
 @app.get("/api/providers")
-def search(city_id: int, lat: float, lng: float, radius: float = 10, category_id: int | None = None, c=Depends(db)):
-    rows = c.execute("""SELECT u.name,p.bio,p.rate,p.verified,p.category_id,
-      ST_Distance(ST_MakePoint(p.lng,p.lat)::geography, ST_MakePoint(?,?)::geography)/1000 AS km
-      FROM providers p JOIN users u ON u.id=p.user_id
-      WHERE u.suspended=0 AND p.city_id=? ORDER BY km""", (lng, lat, city_id))
-    return [{"name": r["name"], "bio": r["bio"], "rate": r["rate"], "verified": bool(r["verified"]), "km": round(r["km"], 1)}
-            for r in rows if category_id in (None, r["category_id"]) and r["km"] <= radius]
+def search(city_id: int, category_id: int, c=Depends(db)):
+    return c.execute("""SELECT u.name,p.bio,p.verified FROM profiles p JOIN users u ON u.id=p.user_id
+      WHERE u.suspended=0 AND p.city_id=? AND ?=ANY(p.skills)""", (city_id, category_id)).fetchall()
 
 @app.post("/api/tasks")
-def post_task(t: Task, u=Depends(role("customer")), c=Depends(db)):
-    return {"id": c.execute("""INSERT INTO tasks(customer_id,city_id,category_id,title,details,budget,lat,lng)
-      VALUES(?,?,?,?,?,?,?,?) RETURNING id""", (u["id"],t.city_id,t.category_id,t.title,t.details,t.budget,t.lat,t.lng)).fetchone()["id"]}
+def post_task(t: Task, bg: BackgroundTasks, u=Depends(role("member")), c=Depends(db)):
+    tid = c.execute("""INSERT INTO tasks(customer_id,city_id,category_id,title,details,budget)
+      VALUES(?,?,?,?,?,?) RETURNING id""", (u["id"],t.city_id,t.category_id,t.title,t.details,t.budget)).fetchone()["id"]
+    bg.add_task(notify_matches, connect, tid)
+    return {"id": tid}
 
-def public(r):
-    return {k: r[k] for k in ("id","title","details","budget","status")}
+JOB = """SELECT t.id,t.title,t.details,t.budget,t.status,t.city_id,t.category_id,ci.name AS city,ca.name AS category
+  FROM tasks t JOIN cities ci ON ci.id=t.city_id JOIN categories ca ON ca.id=t.category_id """
 
-@app.get("/api/tasks")
-def my_tasks(u=Depends(user), c=Depends(db)):
-    if u["role"] == "customer":
-        return [public(r) | {"offers": [dict(o) for o in c.execute(
-            "SELECT o.id,o.price,o.note,u.name FROM offers o JOIN users u ON u.id=provider_id WHERE task_id=?", (r["id"],))]}
-            for r in c.execute("SELECT * FROM tasks WHERE customer_id=?", (u["id"],))]
-    p = c.execute("SELECT * FROM providers WHERE user_id=?", (u["id"],)).fetchone()
-    if not p: return []
-    rows = c.execute("""SELECT * FROM tasks WHERE provider_id=? OR
-      (status IN('open','offers_received') AND city_id=? AND category_id=?)""", (u["id"], p["city_id"], p["category_id"]))
-    return [public(r) for r in rows if r["provider_id"] == u["id"] or km(p["lat"],p["lng"],r["lat"],r["lng"]) <= p["radius"]]
+@app.get("/api/jobs")
+def jobs(u=Depends(role("member")), c=Depends(db)):
+    return c.execute(JOB + """WHERE t.status IN('open','offers_received') AND t.customer_id!=?
+      AND NOT EXISTS(SELECT 1 FROM offers o WHERE o.task_id=t.id AND o.provider_id=?) ORDER BY t.id DESC""",
+      (u["id"], u["id"])).fetchall()
+
+@app.get("/api/mine")
+def mine(u=Depends(role("member")), c=Depends(db)):
+    posted = c.execute(JOB + "WHERE t.customer_id=? ORDER BY t.id DESC", (u["id"],)).fetchall()
+    for t in posted:
+        t["offers"] = c.execute("""SELECT o.id,o.price,u.name,(t.provider_id=o.provider_id) AS hired FROM offers o
+          JOIN users u ON u.id=o.provider_id JOIN tasks t ON t.id=o.task_id WHERE o.task_id=?""", (t["id"],)).fetchall()
+    work = c.execute("""SELECT t.id,t.title,t.budget,t.status,o.id AS offer_id,o.price,(t.provider_id=?) AS hired
+      FROM offers o JOIN tasks t ON t.id=o.task_id WHERE o.provider_id=? ORDER BY o.id DESC""", (u["id"],u["id"])).fetchall()
+    return {"posted": posted, "work": work}
 
 @app.post("/api/tasks/{tid}/offers")
-def offer(tid: int, o: Offer, u=Depends(role("provider")), c=Depends(db)):
-    if tid not in [t["id"] for t in my_tasks(u, c) if t["status"] in ("open","offers_received")]:
-        raise HTTPException(404, "Task not available to you")
-    try: c.execute("INSERT INTO offers(task_id,provider_id,price,note) VALUES(?,?,?,?)", (tid,u["id"],o.price,o.note))
-    except psycopg.errors.UniqueViolation: raise HTTPException(409, "You already sent an offer")
-    c.execute("UPDATE tasks SET status='offers_received' WHERE id=?", (tid,))
+def offer(tid: int, o: Offer, u=Depends(role("member")), c=Depends(db)):
+    with c.transaction():
+        n = c.execute("""UPDATE tasks SET status='offers_received' WHERE id=? AND customer_id!=?
+          AND status IN('open','offers_received')""", (tid, u["id"])).rowcount
+        if not n: raise HTTPException(409, "This job is not open to you")
+        c.execute("""INSERT INTO offers(task_id,provider_id,price,note) VALUES(?,?,?,?)
+          ON CONFLICT(task_id,provider_id) DO UPDATE SET price=excluded.price""", (tid,u["id"],o.price,o.note))
     return {"ok": True}
 
 @app.post("/api/offers/{oid}/accept")
-def accept(oid: int, u=Depends(role("customer")), c=Depends(db)):
+def accept(oid: int, u=Depends(role("member")), c=Depends(db)):
     o = c.execute("SELECT * FROM offers WHERE id=?", (oid,)).fetchone()
     n = o and c.execute("""UPDATE tasks SET status='confirmed',provider_id=? WHERE id=? AND customer_id=?
       AND status='offers_received'""", (o["provider_id"], o["task_id"], u["id"])).rowcount
     if not n: raise HTTPException(409, "Offer cannot be accepted")
+    return {"ok": True}
+
+class Message(BaseModel):
+    body: str = Field(min_length=1, max_length=1000)
+
+def chat(oid, u, c):
+    o = c.execute("""SELECT o.provider_id,o.task_id,t.customer_id,t.status,t.provider_id AS hired
+      FROM offers o JOIN tasks t ON t.id=o.task_id WHERE o.id=?""", (oid,)).fetchone()
+    if not o or u["id"] not in (o["provider_id"], o["customer_id"]):
+        raise HTTPException(404, "Chat not available")
+    return o
+
+@app.get("/api/offers/{oid}/messages")
+def messages(oid: int, u=Depends(user), c=Depends(db)):
+    chat(oid, u, c)
+    rows = c.execute("""SELECT m.body,m.sender_id,u.name FROM messages m JOIN users u ON u.id=m.sender_id
+      WHERE offer_id=? ORDER BY m.id""", (oid,))
+    return [{"body": r["body"], "name": "You" if r["sender_id"] == u["id"] else r["name"]} for r in rows]
+
+@app.post("/api/offers/{oid}/messages")
+def send(oid: int, m: Message, u=Depends(user), c=Depends(db)):
+    o = chat(oid, u, c)
+    if o["status"] not in ("open","offers_received") and (o["hired"] != o["provider_id"] or o["status"] in ("completed","cancelled")):
+        raise HTTPException(409, "This chat is closed")
+    c.execute("INSERT INTO messages(task_id,offer_id,sender_id,body) VALUES(?,?,?,?)", (o["task_id"], oid, u["id"], m.body))
     return {"ok": True}
 
 # action: (allowed current statuses, new status, who)
@@ -216,6 +290,6 @@ def add_category(name: str, u=Depends(role("admin")), c=Depends(db)):
 @app.post("/api/admin/users/{uid}/{action}")
 def moderate(uid: int, action: str, u=Depends(role("admin")), c=Depends(db)):
     q = {"suspend": "UPDATE users SET suspended=1 WHERE id=? AND role!='admin'",
-         "verify": "UPDATE providers SET verified=1 WHERE user_id=?"}.get(action)
+         "verify": "UPDATE profiles SET verified=1 WHERE user_id=?"}.get(action)
     if not q or not c.execute(q, (uid,)).rowcount: raise HTTPException(404, "Nothing to update")
     return {"ok": True}
