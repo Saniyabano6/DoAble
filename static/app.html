@@ -12,10 +12,10 @@
 <div id="post" hidden><h2>What do you need done?</h2><label>City <select id="city"></select></label><label>Type of work <select id="cat"></select></label><label>Title <input id="title" placeholder="Write my lab file"></label><label>Details <input id="details" placeholder="Pages, date needed"></label><label>Your budget ₹ <input id="budget" type="number" min="1"></label><button id="postbtn">Post job</button></div>
 <div id="mine" hidden></div>
 <div id="me" hidden><h2>What work can you do?</h2><label>Your city <select id="mcity"></select></label><div id="skills"></div><label>About you <input id="bio" placeholder="I write neat assignments"></label><button id="save">Save skills</button><button id="alerts">Turn on job alerts</button></div></div>
-<div id="adminbox" hidden></div></main><footer>DoAble, serving Kanpur and Lucknow</footer><div id="msg" role="status"></div>
+<div id="adminbox" hidden></div></main><footer>DoAble, serving Kanpur and Lucknow<p><a style="color:#fff" href="mailto:saniyaabano6@gmail.com">saniyaabano6@gmail.com</a> &nbsp;|&nbsp; <a style="color:#fff" href="tel:+919918157032">+91 99181 57032</a> &nbsp;|&nbsp; <a style="color:#fff" href="https://www.linkedin.com/in/saniya-bano-bba467316/" target="_blank" rel="noopener">LinkedIn</a></p></footer><div id="msg" role="status"></div>
 <dialog id="chatbox"><h2>Chat</h2><div id="chat" style="max-height:40vh;overflow-y:auto"></div><input id="text" maxlength="1000" placeholder="Can you do it for less?" aria-label="Message"><button id="send">Send</button><button id="close">Close</button></dialog>
 <script>
-const CONTACT_EMAIL='your-email@example.com'; // change this to your real email
+const CONTACT_EMAIL='saniyaabano6@gmail.com';
 const $=i=>document.getElementById(i);let tok,me,chatId,shown,prof={},meta;
 const say=t=>$('msg').textContent=t;
 async function api(path,method='GET',body){const r=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:body&&JSON.stringify(body)});
@@ -25,7 +25,11 @@ function card(box,title,lines=[],buttons=[]){const d=el('div','','card');d.appen
 const run=(path,body,done)=>async()=>{await api(path,'POST',body);say(done);await load()};
 const label={open:'Waiting for offers',offers_received:'Offers received',confirmed:'Hired',in_progress:'Work going on',work_done:'Waiting for approval',completed:'Completed',cancelled:'Cancelled',disputed:'Problem reported'};
 const offerPrice=(t,old)=>async()=>{const p=+prompt('Your price in ₹',old);if(p>0)await run(`tasks/${t}/offers`,{price:Math.round(p)},'Offer sent')()};
-const talk=id=>['Chat',async()=>{chatId=id;shown=-1;await showChat();$('chatbox').showModal()}];
+const talk=id=>['Chat',async()=>{chatId=id;shown=-1;await showChat();$('chatbox').showModal();live(id)}];
+let sock;
+function live(id){sock=new WebSocket(`${location.protocol=='https:'?'wss':'ws'}://${location.host}/ws/offers/${id}`);
+ sock.onopen=()=>sock.send(tok);sock.onmessage=()=>showChat();
+ sock.onclose=e=>{if(chatId==id&&e.code!=1008)setTimeout(()=>{if(chatId==id)live(id)},3000)}}
 async function loadJobs(){const all=await api('jobs'),city=+$('fcity').value,cat=$('fcat').value,J=$('jobs');
  const list=all.filter(j=>(!city||j.city_id==city)&&(cat=='all'||(cat=='mine'?!prof.skills||prof.skills.includes(j.category_id):j.category_id==+cat)));J.textContent='';
  if(!list.length)J.append(el('p','No jobs here yet. Try "All types of work".'));
@@ -33,8 +37,10 @@ async function loadJobs(){const all=await api('jobs'),city=+$('fcity').value,cat
 async function loadMine(){const d=await api('mine'),M=$('mine');M.textContent='';M.append(el('h2','Jobs I posted'));
  const go=(t,a,l)=>[l,run(`tasks/${t}/${a}`,undefined,'Updated')];
  for(const t of d.posted){const b=[];if(['open','offers_received','confirmed'].includes(t.status))b.push(go(t.id,'cancel','Cancel job'));if(t.status=='work_done')b.push(go(t.id,'confirm','Approve work'));if(['in_progress','work_done'].includes(t.status))b.push(go(t.id,'dispute','Report problem'));
+  if(t.status=='completed'&&!t.reviewed)b.push(['Rate the worker',async()=>{const stars=+prompt('Stars from 1 to 5');if(![1,2,3,4,5].includes(stars))return say('Enter a number from 1 to 5');
+   const comment=prompt('Your comment. It may be shown publicly.')||'';await run(`tasks/${t.id}/review`,{stars,comment},'Thanks for your rating')()}]);
   const c=card(M,t.title,[[label[t.status]],[`Budget ₹${t.budget}`]],b);
-  for(const o of t.offers){const bb=[talk(o.id)];if(t.status=='offers_received')bb.push(['Hire',run(`offers/${o.id}/accept`,undefined,'Hired')]);if(t.status=='offers_received'||o.hired)card(c,`${o.name}: ₹${o.price}`,[],bb)}}
+  for(const o of t.offers){const bb=[talk(o.id)];if(t.status=='offers_received')bb.push(['Hire',run(`offers/${o.id}/accept`,undefined,'Hired')]);if(t.status=='offers_received'||o.hired)card(c,`${o.name}: ₹${o.price}`,[[o.rating?`Rating ${o.rating} out of 5`:'No ratings yet'],[o.comments||'']],bb)}}
  M.append(el('h2','Work I applied for'));
  for(const w of d.work){const b=[],open=['open','offers_received'].includes(w.status);if(open)b.push(talk(w.offer_id),['Change price',offerPrice(w.id,w.price)]);
   if(w.hired){b.push(talk(w.offer_id));if(w.status=='confirmed')b.push(go(w.id,'start','Start work'));if(w.status=='in_progress')b.push(go(w.id,'finish','Mark as done'));if(['in_progress','work_done'].includes(w.status))b.push(go(w.id,'dispute','Report problem'))}
@@ -51,9 +57,9 @@ async function auth(kind){const d=await api(kind,'POST',{name:$('name').value,em
 $('login').onclick=()=>auth('login');$('signup').onclick=()=>auth('signup');$('fcity').onchange=$('fcat').onchange=loadJobs;
 $('postbtn').onclick=async()=>{await api('tasks','POST',{city_id:+$('city').value,category_id:+$('cat').value,title:$('title').value,details:$('details').value,budget:+$('budget').value});$('title').value=$('details').value=$('budget').value='';show('mine');say('Job posted');await load()};
 $('save').onclick=async()=>{const b={city_id:+$('mcity').value,skills:[...document.querySelectorAll('#skills input:checked')].map(i=>+i.value),bio:$('bio').value};await api('profile','PUT',b);prof=b;$('fcity').value=b.city_id;$('fcat').value='mine';show('find');say('Showing jobs that match your skills');await load()};
-async function showChat(){if(!chatId)return;const m=await api(`offers/${chatId}/messages`);if(m.length===shown)return;shown=m.length;const C=$('chat');C.textContent='';m.forEach(x=>C.append(el('p',`${x.name}: ${x.body}`)));C.scrollTop=C.scrollHeight}
+async function showChat(){if(!chatId)return;const m=await api(`offers/${chatId}/messages`);if(m.length===shown)return;shown=m.length;const C=$('chat');C.textContent='';m.forEach(x=>C.append(el('p',`${x.name}: ${x.body}  (${new Date(x.at).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})})`)));C.scrollTop=C.scrollHeight}
 $('send').onclick=async()=>{const body=$('text').value.trim();if(!body)return;await api(`offers/${chatId}/messages`,'POST',{body});$('text').value='';await showChat()};
-$('close').onclick=()=>$('chatbox').close();$('chatbox').onclose=()=>chatId=null;setInterval(showChat,4000);
+$('close').onclick=()=>$('chatbox').close();$('chatbox').onclose=()=>{chatId=null;sock&&sock.close()};setInterval(showChat,20000);
 $('alerts').onclick=async()=>{
  if(!('PushManager' in window))return say('This browser does not support alerts');
  const{key}=await api('push-key');if(!key)return say('Alerts are not set up on the server');
